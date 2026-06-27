@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Заявка на кредит — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ЗАЯВКА НА КРЕДИТ</h1>
+  <p>Заполните анкету — решение принимается автоматически</p>
+</div>
+<div class="container" style="max-width:600px;">
+  <div class="card">
+    <div class="card-title">Анкета заёмщика</div>
+    <form method="POST" id="loanForm">
+      <div class="form-group">
+        <label class="form-label">Сумма кредита (₽) *</label>
+        <input type="number" name="amount" id="loanAmount" class="form-control" min="10000" max="5000000" step="1000" placeholder="500000" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Срок (месяцев) *</label>
+        <select name="term_months" id="loanTerm" class="form-control" required>
+          <option value="6">6 месяцев</option>
+          <option value="12" selected>12 месяцев</option>
+          <option value="18">18 месяцев</option>
+          <option value="24">24 месяца</option>
+          <option value="36">36 месяцев</option>
+          <option value="48">48 месяцев</option>
+          <option value="60">60 месяцев</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ежемесячный доход (₽) *</label>
+        <input type="number" name="monthly_income" id="loanIncome" class="form-control" min="1000" step="500" placeholder="80000" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Тип занятости *</label>
+        <select name="employment_type" class="form-control" required>
+          <option value="">— Выберите —</option>
+          <option value="employed">Работаю по трудовому договору</option>
+          <option value="self_employed">Самозанятый</option>
+          <option value="business">Собственный бизнес (ИП/ООО)</option>
+          <option value="pension">Пенсионер</option>
+          <option value="other">Иное</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Цель кредита</label>
+        <textarea name="purpose" class="form-control" rows="3" placeholder="Опишите цель получения кредита" style="resize:vertical;"></textarea>
+      </div>
+
+      <!-- Предварительный расчёт -->
+      <div id="calcBlock" style="display:none;border:1px solid #e8e8e8;padding:20px;margin-bottom:20px;background:#f9f9f9;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;color:#999;">Предварительный расчёт (18% годовых)</div>
+        <div class="grid-2" style="gap:12px;">
+          <div class="stat" style="padding:12px;">
+            <div class="stat-label">Ежемесячный платёж</div>
+            <div class="stat-value" id="calcPayment" style="font-size:20px;">—</div>
+          </div>
+          <div class="stat" style="padding:12px;">
+            <div class="stat-label">Долговая нагрузка</div>
+            <div class="stat-value" id="calcRatio" style="font-size:20px;">—</div>
+          </div>
+        </div>
+        <div id="calcNote" style="margin-top:12px;font-size:12px;padding:10px;"></div>
+      </div>
+
+      <div style="display:flex;gap:12px;">
+        <button type="button" class="btn btn-outline" id="calcBtn" style="flex:1;justify-content:center;">РАССЧИТАТЬ</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">ОТПРАВИТЬ ЗАЯВКУ</button>
+      </div>
+    </form>
+  </div>
+  <a href="{{ url_for('user_panel') }}" class="btn btn-outline">← Назад в кабинет</a>
+</div>
+<script>
+function calcPayment(amount, months) {
+  const r = 18 / 100 / 12;
+  return amount * r * Math.pow(1+r, months) / (Math.pow(1+r, months) - 1);
+}
+document.getElementById('calcBtn').addEventListener('click', function() {
+  const amount = parseFloat(document.getElementById('loanAmount').value);
+  const months = parseInt(document.getElementById('loanTerm').value);
+  const income = parseFloat(document.getElementById('loanIncome').value);
+  if (!amount || !months || !income) { alert('Заполните сумму, срок и доход'); return; }
+  const payment = calcPayment(amount, months);
+  const ratio = payment / income;
+  document.getElementById('calcPayment').textContent = payment.toLocaleString('ru-RU', {minimumFractionDigits:2}) + ' ₽';
+  document.getElementById('calcRatio').textContent = (ratio*100).toFixed(1) + '%';
+  const note = document.getElementById('calcNote');
+  if (ratio <= 0.4) {
+    note.style.background = '#e8f5e9'; note.style.color = '#2e7d32';
+    note.textContent = '✓ Долговая нагрузка в норме (до 40%). Высокий шанс одобрения.';
+  } else {
+    note.style.background = '#fff3e0'; note.style.color = '#e65100';
+    note.textContent = '⚠ Долговая нагрузка превышает 40%. Может быть отклонено. Уменьшите сумму или увеличьте срок.';
+  }
+  document.getElementById('calcBlock').style.display = 'block';
+});
+</script>
+{% endblock %}

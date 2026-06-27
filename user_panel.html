@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Личный кабинет — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ЛИЧНЫЙ КАБИНЕТ КЛИЕНТА</h1>
+  <p>{{ session.full_name }}</p>
+</div>
+<div class="container">
+
+  <!-- Счета -->
+  <div class="card">
+    <div class="card-title">Мои счета</div>
+    <div class="grid-3" style="gap:16px;">
+      {% for acc in accounts %}
+      <a href="{{ url_for('account_detail', account_id=acc.id) }}" style="text-decoration:none;color:inherit;">
+        <div class="stat" style="cursor:pointer;" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background=''">
+          <div class="stat-label">{{ acc.account_type | account_type_ru | upper }}</div>
+          <div class="stat-value">{{ "%.2f"|format(acc.balance) }} ₽</div>
+          <div class="stat-sub acc-number">{{ acc.account_number }}</div>
+          <div style="margin-top:10px;font-size:11px;color:#999;letter-spacing:1px;">→ Подробнее</div>
+        </div>
+      </a>
+      {% else %}
+      <div style="color:#999;font-size:13px;">Счёт не найден</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- История операций -->
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title" style="margin:0;border:0;padding:0;">История операций</div>
+        <div class="sort-bar">
+          <a href="?sort=date"   class="{{ 'active' if sort=='date' else '' }}">По дате</a>
+          <a href="?sort=amount" class="{{ 'active' if sort=='amount' else '' }}">По сумме</a>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead><tr><th>Дата</th><th>Откуда</th><th>Куда</th><th>Сумма</th><th>Описание</th><th>Чек</th></tr></thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td class="text-sm text-muted">{{ t.created_at.strftime('%d.%m.%Y') if t.created_at else '—' }}</td>
+              <td class="acc-number text-sm">{{ t.from_num or 'Банк' }}</td>
+              <td class="acc-number text-sm">{{ t.to_num or '—' }}</td>
+              <td style="font-weight:600;">{{ "%.2f"|format(t.amount) }} ₽</td>
+              <td class="text-sm text-muted">{{ t.description or '—' }}</td>
+              <td>
+                <a href="{{ url_for('transaction_receipt_pdf', tx_id=t.id) }}" class="pdf-receipt-link" target="_blank" title="Открыть чек PDF">
+                  📄 PDF
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;color:#999;padding:24px;">Операций нет</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px;">
+        <a href="{{ url_for('transfer') }}" class="btn btn-primary">+ Новый перевод</a>
+      </div>
+    </div>
+
+    <!-- Кредиты -->
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title" style="margin:0;border:0;padding:0;">Кредиты</div>
+        <a href="{{ url_for('loan_apply') }}" class="btn btn-primary btn-sm">+ Заявка</a>
+      </div>
+      <table style="margin-top:16px;">
+        <thead><tr><th>Сумма</th><th>Ставка</th><th>Платёж</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          {% for l in loans %}
+          <tr>
+            <td style="font-weight:600;">{{ "%.2f"|format(l.amount) }} ₽</td>
+            <td>{{ l.interest }}%</td>
+            <td class="text-sm">{{ "%.2f"|format(l.monthly_payment) if l.monthly_payment else '—' }} ₽</td>
+            <td><span class="badge badge-{{ 'active' if l.status=='active' else 'inactive' }}">{{ l.status | loan_status_ru }}</span></td>
+            <td>
+              <a href="{{ url_for('loan_schedule', loan_id=l.id) }}" class="btn btn-outline btn-sm">График</a>
+              <a href="{{ url_for('loan_receipt_pdf', loan_id=l.id) }}" class="pdf-receipt-link" target="_blank" title="PDF кредита">📄</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">Кредитов нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if loan_apps %}
+      <div style="margin-top:16px;border-top:1px solid #e8e8e8;padding-top:16px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#999;margin-bottom:10px;">ЗАЯВКИ</div>
+        {% for la in loan_apps %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0;">
+          <div>
+            <span style="font-weight:600;">{{ "%.2f"|format(la.amount) }} ₽</span>
+            <span class="text-muted text-sm"> · {{ la.term_months }} мес.</span>
+          </div>
+          <span class="badge badge-{{ 'active' if la.status=='pending' else ('mod' if la.status=='approved' else 'inactive') }}">
+            {{ 'Ожидает' if la.status=='pending' else ('Одобрено' if la.status=='approved' else 'Отклонено') }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Данные профиля -->
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0;border:0;padding:0;">Мои данные</div>
+      <a href="{{ url_for('profile_change') }}" class="btn btn-outline btn-sm">Изменить</a>
+    </div>
+    <table style="margin-top:16px;">
+      <tr><td style="color:#999;width:120px;padding:7px 0;">ФИО</td><td style="font-weight:600;">{{ user_info.full_name }}</td></tr>
+      <tr><td style="color:#999;padding:7px 0;">Телефон</td><td>{{ user_info.phone or '—' }}</td></tr>
+      <tr><td style="color:#999;padding:7px 0;">Email</td><td>{{ user_info.email or '—' }}</td></tr>
+    </table>
+    {% if profile_requests %}
+    <div style="margin-top:14px;border-top:1px solid #e8e8e8;padding-top:14px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#999;margin-bottom:10px;">ЗАПРОСЫ НА ИЗМЕНЕНИЕ</div>
+      {% for pr in profile_requests %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid #f0f0f0;">
+        <span><strong>{{ pr.field_name | field_name_ru }}</strong>: {{ pr.old_value or '—' }} → <strong>{{ pr.new_value }}</strong></span>
+        <span class="badge badge-{{ 'active' if pr.status=='pending' else ('mod' if pr.status=='approved' else 'inactive') }}">
+          {{ 'Ожидает' if pr.status=='pending' else ('Одобрено' if pr.status=='approved' else 'Отклонено') }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Смена пароля -->
+  <div class="card">
+    <div class="card-title">Смена пароля</div>
+    <form method="POST" action="{{ url_for('user_change_password') }}" style="max-width:400px;">
+      <div class="form-group">
+        <label class="form-label">Текущий пароль *</label>
+        <input type="password" name="old_password" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Новый пароль *</label>
+        <input type="password" name="new_password" class="form-control" id="newPassInput" required>
+        <div class="form-hint">Мин. 8 симв., заглавная, строчная, цифра, спецсимвол</div>
+        <div id="newPassStrength" style="margin-top:8px;font-size:11px;"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Повторите новый пароль *</label>
+        <input type="password" name="new_password2" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary">СМЕНИТЬ ПАРОЛЬ</button>
+    </form>
+  </div>
+
+  {% if templates %}
+  <div class="card">
+    <div class="card-title">Сохранённые шаблоны</div>
+    <table>
+      <thead><tr><th>Счёт получателя</th><th>Описание</th><th>Сумма</th><th>Действие</th></tr></thead>
+      <tbody>
+        {% for tmpl in templates %}
+        <tr>
+          <td class="acc-number">{{ tmpl.to_account_number }}</td>
+          <td class="text-sm">{{ tmpl.description or '—' }}</td>
+          <td>{{ "%.2f"|format(tmpl.amount) if tmpl.amount else '—' }} ₽</td>
+          <td>
+            <a href="{{ url_for('transfer') }}?tmpl_acc={{ tmpl.to_account_number }}&tmpl_amount={{ tmpl.amount }}&tmpl_desc={{ tmpl.description }}" class="btn btn-outline btn-sm">Использовать</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+<script>
+document.getElementById('newPassInput').addEventListener('input', function() {
+  const p = this.value;
+  const checks = [
+    {ok: p.length>=8, label:'8+ символов'},
+    {ok: /[A-Z]/.test(p), label:'Заглавная'},
+    {ok: /[a-z]/.test(p), label:'Строчная'},
+    {ok: /\d/.test(p), label:'Цифра'},
+    {ok: /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(p), label:'Спецсимвол'},
+  ];
+  document.getElementById('newPassStrength').innerHTML = checks.map(c =>
+    `<span style="color:${c.ok?'#0a0':'#c00'};margin-right:8px;">${c.ok?'✓':'✗'} ${c.label}</span>`
+  ).join('');
+});
+</script>
+{% endblock %}

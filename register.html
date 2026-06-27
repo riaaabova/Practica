@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация — Просто Банк</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div id="cursor-orb"></div>
+<div class="auth-wrap" style="align-items:flex-start;padding:60px 20px;">
+  <div class="auth-box" style="max-width:500px;">
+    <div class="auth-logo">ПРОСТО БАНК</div>
+    <div class="auth-sub">Регистрация клиента</div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST" id="regForm">
+      <div class="form-group">
+        <label class="form-label">ФИО *</label>
+        <input type="text" name="full_name" class="form-control" placeholder="Иванов Иван Иванович" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Телефон *</label>
+        <input type="text" name="phone" class="form-control" placeholder="+7 900 000-00-00" id="phoneInput" required maxlength="18">
+        <div class="form-hint">Формат: +7XXXXXXXXXX или 8XXXXXXXXXX — ровно 11 цифр</div>
+        <div id="phoneError" style="color:#c00;font-size:11px;margin-top:4px;display:none;"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" name="email" class="form-control" placeholder="example@mail.ru" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Логин *</label>
+        <input type="text" name="login" class="form-control" id="loginInput" placeholder="Минимум 6 символов" minlength="6" required>
+        <div id="loginHint"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль *</label>
+        <input type="password" name="password" class="form-control" id="passInput" placeholder="Минимум 8 символов" required>
+        <div class="form-hint">Минимум 8 символов, заглавная и строчная буква, цифра, спецсимвол</div>
+        <div id="passStrength" style="margin-top:8px;font-size:11px;"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">ЗАРЕГИСТРИРОВАТЬСЯ</button>
+    </form>
+    <hr>
+    <div class="auth-link">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div>
+  </div>
+</div>
+<footer class="site-footer"><span>УЧЕБНАЯ ВЕРСИЯ</span></footer>
+<script>
+(function() {
+  const orb = document.getElementById('cursor-orb');
+  let mx=-200,my=-200,ox=-200,oy=-200;
+  document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;});
+  function animate(){ox+=(mx-ox)*.10;oy+=(my-oy)*.10;orb.style.transform='translate('+(ox-28)+'px,'+(oy-28)+'px)';requestAnimationFrame(animate);}
+  animate();
+})();
+
+// Phone validation
+document.getElementById('phoneInput').addEventListener('input', function() {
+  const digits = this.value.replace(/\D/g, '');
+  const err = document.getElementById('phoneError');
+  if (!digits.length) { err.style.display='none'; return; }
+  const ok = digits.length === 11 && (digits[0] === '7' || digits[0] === '8');
+  err.textContent = ok ? '' : 'Неверный формат. Ровно 11 цифр, начинается с 7 или 8';
+  err.style.display = ok ? 'none' : 'block';
+});
+
+document.getElementById('regForm').addEventListener('submit', function(e) {
+  const digits = document.getElementById('phoneInput').value.replace(/\D/g, '');
+  const ok = digits.length === 11 && (digits[0] === '7' || digits[0] === '8');
+  if (!ok) {
+    e.preventDefault();
+    const err = document.getElementById('phoneError');
+    err.textContent = 'Неверный формат телефона. Ровно 11 цифр, начинается с 7 или 8';
+    err.style.display = 'block';
+  }
+  const hint = document.getElementById('loginHint');
+  if (hint.dataset.taken === '1') {
+    e.preventDefault();
+    hint.style.display = 'block';
+  }
+});
+
+// Login uniqueness check
+let loginTimer;
+document.getElementById('loginInput').addEventListener('input', function() {
+  const hint = document.getElementById('loginHint');
+  const val = this.value.trim();
+  hint.style.display = 'none';
+  hint.dataset.taken = '0';
+  clearTimeout(loginTimer);
+  if (val.length < 3) return;
+  loginTimer = setTimeout(function() {
+    fetch('/check_login?login=' + encodeURIComponent(val))
+      .then(r => r.json())
+      .then(data => {
+        if (data.taken) {
+          hint.textContent = '⚠ Этот логин уже занят';
+          hint.style.display = 'block';
+          hint.dataset.taken = '1';
+        } else {
+          hint.textContent = '✓ Логин свободен';
+          hint.style.display = 'block';
+          hint.style.color = '#0a0';
+          hint.dataset.taken = '0';
+        }
+      });
+  }, 400);
+});
+
+// Password strength
+document.getElementById('passInput').addEventListener('input', function() {
+  const p = this.value;
+  const checks = [
+    {ok: p.length>=8, label:'8+ символов'},
+    {ok: /[A-Z]/.test(p), label:'Заглавная буква'},
+    {ok: /[a-z]/.test(p), label:'Строчная буква'},
+    {ok: /\d/.test(p), label:'Цифра'},
+    {ok: /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(p), label:'Спецсимвол'},
+  ];
+  document.getElementById('passStrength').innerHTML = checks.map(c =>
+    `<span style="color:${c.ok?'#0a0':'#c00'};margin-right:10px;">${c.ok?'✓':'✗'} ${c.label}</span>`
+  ).join('');
+});
+</script>
+</body>
+</html>

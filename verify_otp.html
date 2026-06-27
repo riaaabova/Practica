@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Подтверждение регистрации — Просто Банк</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: #fff; padding: 40px; border: 1px solid #000; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 400px; width: 100%; text-align: center; }
+        h2 { font-weight: 900; letter-spacing: 1px; margin-bottom: 20px; }
+        input[type="text"] { font-size: 24px; letter-spacing: 8px; text-align: center; padding: 10px; width: 80%; margin-bottom: 20px; border: 1px solid #000; text-transform: uppercase; }
+        button { background: #000; color: #fff; border: none; padding: 12px 24px; font-size: 16px; cursor: pointer; width: 86%; font-weight: bold; }
+        button:hover { background: #333; }
+        .flash { padding: 10px; margin-bottom: 15px; border: 1px solid #000; text-align: left; font-size: 14px; }
+        .error { background: #fee; color: #b00; }
+        .info { background: #eef; color: #00b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>ПРОСТО БАНК</h2>
+        <hr style="border: 0; border-top: 1px solid #000; margin-bottom: 20px;">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <p style="font-size: 14px; color: #555; margin-bottom: 25px;">Мы отправили одноразовый код подтверждения на ваш Email. Пожалуйста, введите его ниже для завершения регистрации.</p>
+        
+        <form method="POST" action="{{ url_for('verify_otp') }}">
+            <input type="text" name="otp_code" placeholder="000000" maxlength="6" required autocomplete="off">
+            <br>
+            <button type="submit">ПОДТВЕРДИТЬ</button>
+        </form>
+    </div>
+</body>
+</html>

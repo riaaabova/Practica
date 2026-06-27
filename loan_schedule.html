@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}График платежей — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ГРАФИК ПЛАТЕЖЕЙ</h1>
+  <p>Кредит #{{ loan.id }} · {{ "%.2f"|format(loan.amount) }} ₽</p>
+</div>
+<div class="container">
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="stat">
+      <div class="stat-label">Сумма кредита</div>
+      <div class="stat-value">{{ "%.2f"|format(loan.amount) }} ₽</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Ежемесячный платёж</div>
+      <div class="stat-value">{{ "%.2f"|format(loan.monthly_payment) if loan.monthly_payment else '—' }} ₽</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Следующее списание</div>
+      <div class="stat-value" style="font-size:18px;">{{ loan.next_payment_date or '—' }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Ставка</div>
+      <div class="stat-value" style="font-size:20px;">{{ loan.interest }}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Срок</div>
+      <div class="stat-value" style="font-size:20px;">{{ loan.term_months }} мес.</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Статус</div>
+      <div class="stat-value" style="font-size:18px;">
+        <span class="badge badge-{{ 'active' if loan.status=='active' else 'inactive' }}">{{ loan.status | loan_status_ru }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">График списаний ({{ schedule|length }} платежей)</div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Дата платежа</th>
+            <th>Сумма платежа</th>
+            <th>Основной долг</th>
+            <th>Проценты</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in schedule %}
+          <tr style="{{ 'background:#f0fff0;' if row.paid else ('background:#fff8f0;' if row.due_date|string < today|string else '') }}">
+            <td class="text-muted">{{ row.payment_num }}</td>
+            <td>{{ row.due_date }}</td>
+            <td style="font-weight:600;">{{ "%.2f"|format(row.amount) }} ₽</td>
+            <td class="text-sm text-muted">{{ "%.2f"|format(row.principal) if row.principal else '—' }} ₽</td>
+            <td class="text-sm text-muted">{{ "%.2f"|format(row.interest_amt) if row.interest_amt else '—' }} ₽</td>
+            <td>
+              {% if row.paid %}
+                <span class="badge badge-active">Оплачен</span>
+              {% else %}
+                <span class="badge">Ожидает</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="text-align:center;color:#999;padding:24px;">График недоступен</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <a href="{{ url_for('user_panel') }}" class="btn btn-outline">← Назад в кабинет</a>
+</div>
+{% endblock %}

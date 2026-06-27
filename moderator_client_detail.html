@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}{{ user.full_name }} — Модератор{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ПАНЕЛЬ ОПЕРАЦИОННОГО МОДЕРАТОРА</h1>
+  <p>Карточка клиента: {{ user.full_name }}</p>
+</div>
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Личные данные</div>
+      <table>
+        <tr><td style="color:#999;width:130px;padding:7px 0;">ФИО</td><td style="font-weight:600;">{{ user.full_name }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Логин</td><td><code>{{ user.login }}</code></td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Телефон</td><td>{{ user.phone or '—' }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Email</td><td>{{ user.email or '—' }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Роль</td><td><span class="badge">{{ user.role_name | role_ru }}</span></td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Статус</td>
+            <td><span class="badge badge-{{ 'active' if user.is_active else 'inactive' }}">{{ 'Активен' if user.is_active else 'Заблокирован' }}</span></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Банковские счета</div>
+      {% for acc in accounts %}
+      <div style="padding:14px 0;border-bottom:1px solid #e8e8e8;">
+        <div class="acc-number" style="font-size:13px;">{{ acc.account_number }}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;">
+          <span class="text-sm text-muted">{{ acc.account_type | account_type_ru | upper }}</span>
+          <span style="font-weight:700;">{{ "%.2f"|format(acc.balance) }} ₽</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-muted text-sm">Счетов нет</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if loans %}
+  <div class="card">
+    <div class="card-title">Кредиты</div>
+    <table>
+      <thead><tr><th>Сумма</th><th>Ставка</th><th>Срок</th><th>Дата начала</th><th>Дата конца</th><th>Статус</th></tr></thead>
+      <tbody>
+        {% for l in loans %}
+        <tr>
+          <td style="font-weight:600;">{{ "%.2f"|format(l.amount) }} ₽</td>
+          <td>{{ l.interest }}%</td>
+          <td>{{ l.term_months }} мес.</td>
+          <td class="text-sm">{{ l.start_date or '—' }}</td>
+          <td class="text-sm">{{ l.end_date or '—' }}</td>
+          <td><span class="badge">{{ l.status | loan_status_ru }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0;border:0;padding:0;">Транзакции клиента</div>
+      <div class="sort-bar">
+        <a href="?sort=date"   class="{{ 'active' if sort=='date' else '' }}">По дате</a>
+        <a href="?sort=amount" class="{{ 'active' if sort=='amount' else '' }}">По сумме</a>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead><tr><th>Дата</th><th>Откуда</th><th>Куда</th><th>Сумма</th><th>Описание</th></tr></thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr>
+            <td class="text-sm text-muted">{{ t.created_at.strftime('%d.%m.%Y %H:%M') if t.created_at else '—' }}</td>
+            <td class="acc-number text-sm">{{ t.from_num or '—' }}</td>
+            <td class="acc-number text-sm">{{ t.to_num or '—' }}</td>
+            <td style="font-weight:600;">{{ "%.2f"|format(t.amount) }} ₽</td>
+            <td class="text-sm text-muted">{{ t.description or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">Транзакций нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <a href="{{ url_for('moderator_panel') }}" class="btn btn-outline">← Назад к списку клиентов</a>
+</div>
+{% endblock %}

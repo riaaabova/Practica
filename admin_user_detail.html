@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}{{ user.full_name }} — Администратор{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ПАНЕЛЬ АДМИНИСТРАТОРА</h1>
+  <p>Карточка пользователя: {{ user.full_name }}</p>
+</div>
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Данные пользователя</div>
+      <table>
+        <tr><td style="color:#999;width:130px;padding:7px 0;">ФИО</td><td style="font-weight:600;">{{ user.full_name }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Логин</td><td><code>{{ user.login }}</code></td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Телефон</td><td>{{ user.phone or '—' }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Email</td><td>{{ user.email or '—' }}</td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Роль</td><td><span class="badge">{{ user.role_name | role_ru }}</span></td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Статус</td>
+            <td><span class="badge badge-{{ 'active' if user.is_active else 'inactive' }}">{{ 'Активен' if user.is_active else 'Заблокирован' }}</span></td></tr>
+        <tr><td style="color:#999;padding:7px 0;">Создан</td><td class="text-sm">{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Управление учётной записью</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <form method="POST" action="{{ url_for('toggle_active', uid=user.id) }}"
+              onsubmit="return confirm('{{ 'Деактивировать' if user.is_active else 'Активировать' }} пользователя?')">
+          <button type="submit" class="btn {{ 'btn-danger' if user.is_active else 'btn-primary' }}">
+            {{ 'Заблокировать' if user.is_active else 'Разблокировать' }}
+          </button>
+        </form>
+      </div>
+      <div class="form-hint" style="margin-top:12px;">
+        Изменение ролей — в панели ИБ-специалиста.
+      </div>
+    </div>
+  </div>
+
+  <!-- Пополнение счёта -->
+  {% if accounts %}
+  <div class="card">
+    <div class="card-title">💰 Пополнение счёта клиента</div>
+    <form method="POST" action="{{ url_for('admin_deposit') }}" onsubmit="return confirm('Пополнить счёт?')">
+      <input type="hidden" name="uid_target" value="{{ user.id }}">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="form-group" style="margin:0;flex:2;min-width:200px;">
+          <label class="form-label">Счёт</label>
+          <select name="account_id" class="form-control" required>
+            {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.account_number }} ({{ acc.account_type | account_type_ru }}) — {{ "%.2f"|format(acc.balance) }} ₽</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+          <label class="form-label">Сумма (₽)</label>
+          <input type="number" name="amount" class="form-control" min="1" step="0.01" placeholder="10000" required>
+        </div>
+        <div style="padding-bottom:1px;">
+          <button type="submit" class="btn btn-primary">ЗАЧИСЛИТЬ</button>
+        </div>
+      </div>
+    </form>
+    <div class="form-hint" style="margin-top:10px;">
+      Средства зачисляются мгновенно. Клиент получит квитанцию на email.
+    </div>
+  </div>
+  {% endif %}
+
+  <a href="{{ url_for('admin_panel') }}" class="btn btn-outline">← Назад к списку</a>
+</div>
+{% endblock %}

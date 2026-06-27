@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Изменение данных — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ИЗМЕНЕНИЕ ДАННЫХ ПРОФИЛЯ</h1>
+  <p>Запрос будет рассмотрен модератором</p>
+</div>
+<div class="container" style="max-width:540px;">
+  <div class="card">
+    <div class="card-title">Текущие данные</div>
+    <table>
+      <tr><td style="color:#999;width:120px;padding:7px 0;">ФИО</td><td style="font-weight:600;">{{ user_info.full_name }}</td></tr>
+      <tr><td style="color:#999;padding:7px 0;">Телефон</td><td>{{ user_info.phone or '—' }}</td></tr>
+      <tr><td style="color:#999;padding:7px 0;">Email</td><td>{{ user_info.email or '—' }}</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Подать запрос на изменение</div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Что изменить *</label>
+        <select name="field_name" class="form-control" id="fieldSelect" required onchange="updateHint()">
+          <option value="">— Выберите поле —</option>
+          <option value="full_name">ФИО</option>
+          <option value="phone">Номер телефона</option>
+          <option value="email">Email</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Новое значение *</label>
+        <input type="text" name="new_value" class="form-control" id="newValueInput" placeholder="" required>
+        <div class="form-hint" id="fieldHint"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">ОТПРАВИТЬ ЗАПРОС</button>
+    </form>
+    <div class="form-hint" style="margin-top:16px;">
+      После отправки запрос поступает модератору. Изменения вступают в силу после одобрения.
+    </div>
+  </div>
+  <a href="{{ url_for('user_panel') }}" class="btn btn-outline">← Назад в кабинет</a>
+</div>
+<script>
+function updateHint() {
+  const field = document.getElementById('fieldSelect').value;
+  const hint = document.getElementById('fieldHint');
+  const inp = document.getElementById('newValueInput');
+  if (field === 'phone') {
+    hint.textContent = 'Формат: +7XXXXXXXXXX или 8XXXXXXXXXX (11 цифр)';
+    inp.placeholder = '+7 900 000-00-00';
+    inp.type = 'text';
+  } else if (field === 'email') {
+    hint.textContent = 'Введите новый адрес электронной почты';
+    inp.placeholder = 'example@mail.ru';
+    inp.type = 'email';
+  } else if (field === 'full_name') {
+    hint.textContent = 'Введите полное ФИО (Фамилия Имя Отчество)';
+    inp.placeholder = 'Иванов Иван Иванович';
+    inp.type = 'text';
+  } else {
+    hint.textContent = '';
+    inp.placeholder = '';
+  }
+}
+</script>
+{% endblock %}

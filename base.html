@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Просто Банк{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div id="cursor-orb"></div>
+{% if session.user_id %}
+<nav class="navbar">
+  <a class="navbar-brand" href="{{ url_for('dashboard') }}">ПРОСТО БАНК</a>
+  <div class="navbar-right">
+    <span class="nav-user">{{ session.full_name }}</span>
+    <a href="{{ url_for('logout') }}">Выход</a>
+  </div>
+</nav>
+{% endif %}
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}
+    <div style="padding:0 40px;margin-top:16px;">
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+<footer class="site-footer">
+  <span>УЧЕБНАЯ ВЕРСИЯ</span>
+</footer>
+<script>
+(function() {
+  const orb = document.getElementById('cursor-orb');
+  let mx = -200, my = -200, ox = -200, oy = -200;
+  document.addEventListener('mousemove', function(e) { mx = e.clientX; my = e.clientY; });
+  function animate() {
+    ox += (mx - ox) * 0.10;
+    oy += (my - oy) * 0.10;
+    orb.style.transform = 'translate(' + (ox - 28) + 'px,' + (oy - 28) + 'px)';
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Перевод средств — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ПЕРЕВОД СРЕДСТВ</h1>
+  <p>Подтверждение и отправка</p>
+</div>
+<div class="container" style="max-width:600px;">
+  <div class="card">
+    <div class="card-title">Новый перевод</div>
+    <form method="POST" id="transferForm">
+      <div class="form-group">
+        <label class="form-label">Счёт отправителя *</label>
+        <select name="from_account" class="form-control" required>
+          {% for acc in accounts %}
+          <option value="{{ acc.id }}">{{ acc.account_number }} — {{ "%.2f"|format(acc.balance) }} ₽ ({{ acc.account_type | account_type_ru }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Счёт получателя *</label>
+        <input type="text" name="to_account_number" class="form-control acc-number"
+               placeholder="40817800000000000001"
+               value="{{ request.args.get('tmpl_acc', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Сумма (₽) *</label>
+        <input type="number" name="amount" class="form-control" step="0.01" min="0.01"
+               value="{{ request.args.get('tmpl_amount', '') }}" placeholder="0.00" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Описание / Назначение</label>
+        <input type="text" name="description" class="form-control" placeholder="Назначение платежа"
+               value="{{ request.args.get('tmpl_desc', '') }}">
+      </div>
+      <div class="form-group" style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" name="save_template" value="1" id="saveTmpl" style="width:16px;height:16px;cursor:pointer;">
+        <label for="saveTmpl" style="font-size:13px;cursor:pointer;">Сохранить как шаблон</label>
+      </div>
+      <div class="divider"></div>
+      <div id="confirmBlock" style="display:none;border:2px solid #0a0a0a;padding:20px;margin-bottom:20px;background:#f5f5f5;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;">Подтверждение перевода</div>
+        <table style="width:100%;font-size:13px;">
+          <tr><td style="padding:6px 0;color:#555;">Счёт отправителя:</td><td id="cf_from" style="font-family:monospace;font-weight:600;"></td></tr>
+          <tr><td style="padding:6px 0;color:#555;">Счёт получателя:</td><td id="cf_to" style="font-family:monospace;font-weight:600;"></td></tr>
+          <tr><td style="padding:6px 0;color:#555;">Сумма:</td><td id="cf_amt" style="font-weight:900;font-size:16px;"></td></tr>
+          <tr><td style="padding:6px 0;color:#555;">Назначение:</td><td id="cf_desc"></td></tr>
+        </table>
+      </div>
+      <div style="display:flex;gap:12px;">
+        <button type="button" class="btn btn-outline" id="previewBtn" style="flex:1;justify-content:center;">ПРОВЕРИТЬ</button>
+        <button type="submit" class="btn btn-primary" id="confirmBtn" style="flex:1;justify-content:center;display:none;">ПОДТВЕРДИТЬ И ОТПРАВИТЬ</button>
+      </div>
+    </form>
+  </div>
+
+  {% if templates %}
+  <div class="card">
+    <div class="card-title">Шаблоны</div>
+    <table>
+      <thead><tr><th>Счёт</th><th>Описание</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+        {% for t in templates %}
+        <tr>
+          <td class="acc-number text-sm">{{ t.to_account_number }}</td>
+          <td class="text-sm">{{ t.description or '—' }}</td>
+          <td class="text-sm">{{ "%.2f"|format(t.amount) if t.amount else '—' }} ₽</td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm"
+                    onclick="fillTemplate('{{ t.to_account_number }}','{{ t.amount or '' }}','{{ t.description or '' }}')">
+              Применить
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <a href="{{ url_for('user_panel') }}" class="btn btn-outline">← Назад в кабинет</a>
+</div>
+<script>
+const selFrom = document.querySelector('[name=from_account]');
+document.getElementById('previewBtn').addEventListener('click', function() {
+  const toAcc = document.querySelector('[name=to_account_number]').value.trim();
+  const amount = document.querySelector('[name=amount]').value.trim();
+  const desc = document.querySelector('[name=description]').value.trim();
+  if (!toAcc || !amount) { alert('Заполните счёт получателя и сумму'); return; }
+  document.getElementById('cf_from').textContent = selFrom.options[selFrom.selectedIndex].text;
+  document.getElementById('cf_to').textContent = toAcc;
+  document.getElementById('cf_amt').textContent = parseFloat(amount).toLocaleString('ru-RU',{minimumFractionDigits:2}) + ' ₽';
+  document.getElementById('cf_desc').textContent = desc || '—';
+  document.getElementById('confirmBlock').style.display = 'block';
+  document.getElementById('confirmBtn').style.display = 'flex';
+  document.getElementById('previewBtn').style.display = 'none';
+});
+function fillTemplate(acc, amount, desc) {
+  document.querySelector('[name=to_account_number]').value = acc;
+  if (amount) document.querySelector('[name=amount]').value = amount;
+  if (desc) document.querySelector('[name=description]').value = desc;
+  document.getElementById('confirmBlock').style.display = 'none';
+  document.getElementById('confirmBtn').style.display = 'none';
+  document.getElementById('previewBtn').style.display = 'flex';
+}
+</script>
+{% endblock %}

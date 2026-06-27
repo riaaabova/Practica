@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Панель администратора — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ПАНЕЛЬ АДМИНИСТРАТОРА</h1>
+  <p>Управление учётными записями пользователей</p>
+</div>
+<div class="container">
+  {% if delete_requests %}
+  <div class="card" style="border-left:4px solid #c00;">
+    <div class="card-title">🗑 Запросы ИБ на удаление пользователей ({{ delete_requests|length }})</div>
+    <table>
+      <thead><tr><th>Пользователь</th><th>Запросил</th><th>Дата</th><th>Действие</th></tr></thead>
+      <tbody>
+        {% for dr in delete_requests %}
+        <tr>
+          <td>{{ dr.target_name }} <span class="text-muted text-sm">(#{{ dr.target_user_id }})</span></td>
+          <td class="text-sm">{{ dr.requester_name }}</td>
+          <td class="text-sm text-muted">{{ dr.created_at.strftime('%d.%m.%Y %H:%M') if dr.created_at else '—' }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('admin_process_delete_request', req_id=dr.id) }}" style="display:inline-flex;gap:6px;">
+              <button type="submit" name="action" value="approve" class="btn btn-danger btn-sm"
+                      onclick="return confirm('УДАЛИТЬ пользователя {{ dr.target_name }}? Это необратимо!')">Удалить</button>
+              <button type="submit" name="action" value="reject" class="btn btn-outline btn-sm">Отклонить</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if resets %}
+  <div class="card" style="border-left:4px solid #0a0a0a;">
+    <div class="card-title">⚠ Запросы на восстановление пароля ({{ resets|length }})</div>
+    <table>
+      <thead><tr><th>Пользователь</th><th>Email</th><th>Причина</th><th>Дата</th><th>Действие</th></tr></thead>
+      <tbody>
+        {% for r in resets %}
+        <tr>
+          <td>{{ r.full_name }}</td>
+          <td class="text-sm">{{ r.email or '—' }}</td>
+          <td class="text-sm">{{ r.reason or '—' }}</td>
+          <td class="text-sm text-muted">{{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '—' }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('process_reset', reset_id=r.id) }}" style="display:inline-flex;gap:6px;align-items:center;">
+              <input type="text" name="new_password" class="form-control" placeholder="Новый пароль" style="width:180px;padding:6px 10px;">
+              <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm">Сбросить</button>
+              <button type="submit" name="action" value="reject"  class="btn btn-outline btn-sm">Отклонить</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <form method="GET" class="search-bar">
+    <input type="text" name="search" class="form-control" placeholder="Поиск по ФИО, логину, телефону, email..." value="{{ search }}">
+    <button type="submit" class="btn btn-primary">НАЙТИ</button>
+    {% if search %}<a href="{{ url_for('admin_panel') }}" class="btn btn-outline">Сбросить</a>{% endif %}
+  </form>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0;border:0;padding:0;">Пользователи системы</div>
+      <span class="text-sm text-muted">{{ users|length }} записей</span>
+    </div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead><tr><th>ID</th><th>ФИО</th><th>Логин</th><th>Телефон</th><th>Email</th><th>Роль</th><th>Статус</th><th>Действие</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="text-muted">#{{ u.id }}</td>
+            <td><a href="{{ url_for('admin_user_detail', uid=u.id) }}" style="color:#0a0a0a;font-weight:600;">{{ u.full_name }}</a></td>
+            <td><code>{{ u.login }}</code></td>
+            <td class="text-sm">{{ u.phone or '—' }}</td>
+            <td class="text-sm">{{ u.email or '—' }}</td>
+            <td><span class="badge badge-{{ 'admin' if u.role_name=='admin' else ('mod' if u.role_name=='moderator' else ('ibe' if u.role_name=='ibe' else 'user')) }}">{{ u.role_name | role_ru }}</span></td>
+            <td><span class="badge badge-{{ 'active' if u.is_active else 'inactive' }}">{{ 'Активен' if u.is_active else 'Заблокирован' }}</span></td>
+            <td><a href="{{ url_for('admin_user_detail', uid=u.id) }}" class="btn btn-outline btn-sm">Открыть</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" style="text-align:center;color:#999;padding:24px;">Пользователи не найдены</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

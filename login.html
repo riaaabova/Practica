@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — Просто Банк</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-box">
+    <div class="auth-logo">ПРОСТО БАНК</div>
+    <div class="auth-sub">Электронный банк</div>
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Логин</label>
+        <input type="text" name="login" class="form-control" placeholder="Введите логин" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Пароль</label>
+        <input type="password" name="password" class="form-control" placeholder="Введите пароль" required>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">ВОЙТИ</button>
+    </form>
+    <hr>
+    <div class="auth-link">
+      <a href="{{ url_for('forgot_password') }}">Забыли пароль?</a>
+      &nbsp;·&nbsp;
+      <a href="{{ url_for('register') }}">Регистрация</a>
+    </div>
+    <div style="margin-top:32px;padding:16px;border:1px solid #e8e8e8;background:#f5f5f5;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#999;margin-bottom:10px;">Тестовые учётные данные</div>
+      <table style="width:100%;font-size:11px;">
+        <tr><td style="color:#555;padding:3px 0;">Клиент:</td><td><code>polzovatel2026</code> / <code>P@ss1_user</code></td></tr>
+        <tr><td style="color:#555;padding:3px 0;">Администратор:</td><td><code>admin2026</code> / <code>A@dm1n_strong</code></td></tr>
+        <tr><td style="color:#555;padding:3px 0;">Модератор:</td><td><code>moderator2026</code> / <code>M@od1_secure</code></td></tr>
+        <tr><td style="color:#555;padding:3px 0;">ИБ-специалист:</td><td><code>ibe2026</code> / <code>I@be1_protect</code></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

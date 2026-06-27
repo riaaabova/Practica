@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Счёт {{ account.account_number }} — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>ДЕТАЛИЗАЦИЯ СЧЁТА</h1>
+  <p class="acc-number" style="font-size:14px;letter-spacing:2px;color:#aaa;">{{ account.account_number }}</p>
+</div>
+<div class="container">
+  <div class="grid-3" style="margin-bottom:24px;">
+    <div class="stat">
+      <div class="stat-label">Остаток</div>
+      <div class="stat-value">{{ "%.2f"|format(account.balance) }} ₽</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Тип счёта</div>
+      <div class="stat-value" style="font-size:20px;">{{ account.account_type | account_type_ru | upper }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Открыт</div>
+      <div class="stat-value" style="font-size:18px;">{{ account.created_at.strftime('%d.%m.%Y') if account.created_at else '—' }}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-header">
+      <div class="card-title" style="margin:0;border:0;padding:0;">История операций</div>
+      <div class="sort-bar">
+        <a href="?sort=date"   class="{{ 'active' if sort=='date' else '' }}">По дате</a>
+        <a href="?sort=amount" class="{{ 'active' if sort=='amount' else '' }}">По сумме</a>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:16px;">
+      <table>
+        <thead><tr><th>Дата</th><th>Откуда</th><th>Куда</th><th>Сумма</th><th>Описание</th></tr></thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr>
+            <td class="text-sm text-muted">{{ t.created_at.strftime('%d.%m.%Y %H:%M') if t.created_at else '—' }}</td>
+            <td class="acc-number text-sm">{{ t.from_num or '—' }}</td>
+            <td class="acc-number text-sm">{{ t.to_num or '—' }}</td>
+            <td style="font-weight:600;">{{ "%.2f"|format(t.amount) }} ₽</td>
+            <td class="text-sm text-muted">{{ t.description or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">Операций нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <a href="{{ url_for('user_panel') }}" class="btn btn-outline">← Назад</a>
+</div>
+{% endblock %}

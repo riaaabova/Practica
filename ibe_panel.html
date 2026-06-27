@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Служба ИБ — Просто Банк{% endblock %}
+{% block content %}
+<div class="role-banner">
+  <h1>СЛУЖБА ИНФОРМАЦИОННОЙ БЕЗОПАСНОСТИ</h1>
+  <p>Контроль доступа и мониторинг событий безопасности</p>
+</div>
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Управление правами пользователей</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Пользователь</th><th>Текущая роль</th><th>Изменить роль</th><th>Удаление</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>
+                <div style="font-weight:500;">{{ u.full_name }}</div>
+                <div class="text-sm text-muted"><code>{{ u.login }}</code></div>
+              </td>
+              <td>
+                <span class="badge badge-{{ 'admin' if u.role_name=='admin' else ('mod' if u.role_name=='moderator' else ('ibe' if u.role_name=='ibe' else 'user')) }}">
+                  {{ u.role_name | role_ru }}
+                </span>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('ibe_change_role', uid=u.id) }}" style="display:flex;gap:6px;">
+                  <select name="role_id" class="form-control" style="width:130px;padding:6px 10px;">
+                    {% for r in roles %}
+                    <option value="{{ r.id }}" {{ 'selected' if r.role_name==u.role_name else '' }}>{{ r.role_name | role_ru }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm"
+                          onclick="return confirm('Изменить роль пользователя {{ u.full_name }}?')">ОК</button>
+                </form>
+              </td>
+              <td>
+                {% if u.role_name != 'admin' %}
+                  {% set req = delete_requests | selectattr('target_user_id', 'eq', u.id) | list %}
+                  {% if req %}
+                    <span class="badge badge-pending">Запрос отправлен</span>
+                  {% else %}
+                    <form method="POST" action="{{ url_for('ibe_request_delete', uid=u.id) }}">
+                      <button type="submit" class="btn btn-danger btn-sm"
+                              onclick="return confirm('Отправить запрос на удаление пользователя {{ u.full_name }} администратору?')">
+                        Запрос на удаление
+                      </button>
+                    </form>
+                  {% endif %}
+                {% else %}
+                  <span style="font-size:11px;color:#999;">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-hint" style="margin-top:12px;">Удаление пользователей требует подтверждения администратора.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Статистика событий</div>
+      {% set login_count  = events | selectattr('event_type','eq','login')        | list | length %}
+      {% set failed_count = events | selectattr('event_type','eq','failed_login') | list | length %}
+      {% set role_count   = events | selectattr('event_type','eq','role_change')  | list | length %}
+      <div class="grid-2" style="gap:12px;">
+        <div class="stat">
+          <div class="stat-label">Успешных входов</div>
+          <div class="stat-value">{{ login_count }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Неудачных попыток</div>
+          <div class="stat-value" style="{{ 'color:#c00;' if failed_count > 5 else '' }}">{{ failed_count }}</div>
+          {% if failed_count > 5 %}<div class="stat-sub" style="color:#c00;">⚠ Высокий показатель</div>{% endif %}
+        </div>
+        <div class="stat">
+          <div class="stat-label">Изменений ролей</div>
+          <div class="stat-value">{{ role_count }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Всего событий</div>
+          <div class="stat-value">{{ events|length }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Журнал событий безопасности (последние 100)</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Дата / Время</th><th>Пользователь</th><th>Логин</th><th>Событие</th><th>Описание</th></tr></thead>
+        <tbody>
+          {% for e in events %}
+          <tr>
+            <td class="text-sm text-muted" style="white-space:nowrap;">{{ e.created_at.strftime('%d.%m.%Y %H:%M:%S') if e.created_at else '—' }}</td>
+            <td class="text-sm">{{ e.full_name or '—' }}</td>
+            <td class="text-sm"><code>{{ e.login or '—' }}</code></td>
+            <td>
+              {% if e.event_type == 'login' %}
+                <span class="badge badge-active">вход</span>
+              {% elif e.event_type == 'failed_login' %}
+                <span class="badge" style="background:#fff0f0;color:#c00;border-color:#c00;">⚠ неудача</span>
+              {% elif e.event_type == 'role_change' %}
+                <span class="badge badge-mod">смена роли</span>
+              {% else %}
+                <span class="badge">{{ e.event_type | log_action_ru }}</span>
+              {% endif %}
+            </td>
+            <td class="text-sm text-muted">{{ e.description or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">Событий нет</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
